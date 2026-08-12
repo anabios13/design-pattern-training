@@ -1,4 +1,4 @@
-package com.shop.delivery;
+package com.shop.delivery.factory;
 
 public final class DeliveryMethodCodes {
 

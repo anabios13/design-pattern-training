@@ -1,4 +1,4 @@
-package com.shop.delivery;
+package com.shop.delivery.strategies;
 
 import java.math.BigDecimal;
 

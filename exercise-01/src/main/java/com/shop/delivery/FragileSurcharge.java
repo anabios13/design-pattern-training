@@ -1,5 +1,7 @@
 package com.shop.delivery;
 
+import com.shop.delivery.strategies.PricingRules;
+
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 

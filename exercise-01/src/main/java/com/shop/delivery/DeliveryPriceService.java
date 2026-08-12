@@ -1,5 +1,10 @@
 package com.shop.delivery;
 
+import com.shop.delivery.factory.DeliveryMethodCodes;
+import com.shop.delivery.factory.DeliveryTypeFactory;
+import com.shop.delivery.strategies.DeliveryStrategy;
+import com.shop.delivery.strategies.PricingRules;
+
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 
@@ -10,36 +15,10 @@ public class DeliveryPriceService {
 
         String method = request.getMethodCode().trim().toUpperCase();
         BigDecimal price;
+        DeliveryStrategy deliveryStrategy;
 
-        if (DeliveryMethodCodes.COURIER.equals(method)) {
-            price = PricingRules.COURIER_BASE
-                    .add(PricingRules.COURIER_PER_KM.multiply(request.getDistanceKm()))
-                    .add(PricingRules.COURIER_PER_KG.multiply(request.getWeightKg()));
-        } else if (DeliveryMethodCodes.POST.equals(method)) {
-            price = PricingRules.POST_BASE
-                    .add(PricingRules.POST_PER_KG.multiply(request.getWeightKg()));
-            if (request.getDistanceKm().compareTo(PricingRules.POST_DISTANCE_THRESHOLD_KM) > 0) {
-                price = price.add(PricingRules.POST_LONG_DISTANCE_FEE);
-            }
-        } else if (DeliveryMethodCodes.PICKUP.equals(method)) {
-            price = PricingRules.PICKUP_FEE;
-        } else if (DeliveryMethodCodes.EXPRESS.equals(method)) {
-            price = PricingRules.EXPRESS_BASE
-                    .add(PricingRules.EXPRESS_PER_KM.multiply(request.getDistanceKm()))
-                    .add(PricingRules.EXPRESS_PER_KG.multiply(request.getWeightKg()));
-        } else if (DeliveryMethodCodes.SAME_DAY.equals(method)) {
-            // Same-day delivery is available only within a limited city radius.
-            if (request.getDistanceKm().compareTo(PricingRules.SAME_DAY_MAX_DISTANCE_KM) > 0) {
-                throw new InvalidDeliveryRequestException(
-                        "SAME_DAY delivery is limited to " + PricingRules.SAME_DAY_MAX_DISTANCE_KM + " km");
-            }
-            price = PricingRules.SAME_DAY_BASE
-                    .add(PricingRules.SAME_DAY_PER_KM.multiply(request.getDistanceKm()))
-                    .add(PricingRules.SAME_DAY_PER_KG.multiply(request.getWeightKg()));
-        } else {
-            throw new InvalidDeliveryRequestException("Unknown delivery method: " + request.getMethodCode());
-        }
-
+        deliveryStrategy = DeliveryTypeFactory.getDeliveryStrategy(method);
+        price = deliveryStrategy.calculate(request);
         price = price.setScale(2, RoundingMode.HALF_UP);
         return FragileSurcharge.apply(price, request.isFragile());
     }
